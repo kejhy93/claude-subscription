@@ -20,6 +20,20 @@ Then enable the background refresh, a systemd user timer that calls the usage AP
 
 The widget itself makes no network requests on load, on open, or from its timer: it reads the local snapshot written by the timer (and by the optional status line). The manual refresh button, a middle-click, or `omarchy-shell claude.subscription refresh` requests a live API read. API requests are rate-limited locally to no more than one every five minutes, with backoff after HTTP 429. A snapshot older than 25 minutes is marked stale. Open the widget in the bar or run `omarchy-shell claude.subscription open`.
 
+### Optional: status line fallback
+
+To also have Claude Code refresh the snapshot after each response (and show a small usage line in sessions), point its status line at the plugin's capture script. This keeps all other settings but replaces any existing `statusLine`:
+
+```sh
+mkdir -p ~/.claude
+[ -f ~/.claude/settings.json ] || echo '{}' > ~/.claude/settings.json
+cp ~/.claude/settings.json ~/.claude/settings.json.bak
+jq --arg cmd 'python3 "$HOME/.config/omarchy/plugins/claude.subscription/statusline.py"' \
+  '.statusLine = {type: "command", command: $cmd, refreshInterval: 300}' \
+  ~/.claude/settings.json > ~/.claude/settings.json.tmp \
+  && mv ~/.claude/settings.json.tmp ~/.claude/settings.json
+```
+
 ### Updating
 
 ```sh
@@ -36,7 +50,7 @@ The optional `statusline.py` integration remains as a local fallback: Claude Cod
 
 ## Install behavior
 
-The status line integration is optional for live API reads. If configured, it adds a small `Claude · 5h: … · 7d: …` line to interactive Claude Code sessions and provides a local fallback snapshot. The OAuth access token is read from the protected local Claude Code credentials file and sent only to Anthropic's fixed HTTPS usage endpoint. The subscription type is read locally.
+The status line integration is optional for live API reads; the plugin never writes `~/.claude/settings.json` itself (see the optional step above). If configured, it adds a small `Claude · 5h: … · 7d: …` line to interactive Claude Code sessions and provides a local fallback snapshot. The OAuth access token is read from the protected local Claude Code credentials file and sent only to Anthropic's fixed HTTPS usage endpoint. The subscription type is read locally.
 
 ## Controls
 
